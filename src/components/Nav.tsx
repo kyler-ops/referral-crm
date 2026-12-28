@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/rankings", label: "Rankings" },
   { href: "/sources", label: "Referral Sources" },
   { href: "/prospects", label: "Prospecting" },
+  { href: "/routes", label: "Routes" },
   { href: "/reviews", label: "Google Reviews" },
   { href: "/clients", label: "Clients" },
   { href: "/retention", label: "Retention" },

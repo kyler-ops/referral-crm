@@ -1,10 +1,11 @@
 # Referral CRM for home care
 
-A CRM that runs on your own computer and answers three questions my billing system and marketing CRM couldn't:
+A CRM that runs on your own computer and answers four questions my billing system and marketing CRM couldn't:
 
 1. **Which referral partners bring in work that lasts?** By person, organization and channel.
 2. **Which clients stayed and which dropped off?** And who looks at risk right now.
 3. **Which open referrals need a call this week?** Follow-up dates are read out of the notes you already write.
+4. **Who should I visit, and in what order?** The schedule follows results, not habit.
 
 I co-own a home care business and do the business development. I built this to decide where to spend my week. It's free to use and change.
 
@@ -33,6 +34,7 @@ Open http://localhost:3000. The demo builds a fake agency in `.demo-data/` and n
 | **Rankings** | Partners by revenue, conversion, dollars per referral and 90-day trend |
 | **Referral Sources** | Every source with its referrals, placements and billing |
 | **Prospecting** | New partners to visit, with stages, touches and next steps |
+| **Routes** | Who's due for a visit, and a timed driving order for the day |
 | **Pipeline** | Open, scheduled, converted and lost referrals, with the reason |
 | **Clients / Retention** | Weekly hours per client, start-month cohorts, length of service |
 | **Google Reviews** | When to ask each family, and where each ask stands |
@@ -42,6 +44,7 @@ Open http://localhost:3000. The demo builds a fake agency in `.demo-data/` and n
 <summary>More screenshots</summary>
 
 ![Rankings](docs/images/rankings.jpg)
+![Routes](docs/images/routes.jpg)
 ![Retention](docs/images/retention.jpg)
 ![This Week](docs/images/this-week.jpg)
 
@@ -74,10 +77,29 @@ Use the **Import** page. It previews every change before saving. Or put the file
 
 The partners in [`src/lib/domain/sources.ts`](src/lib/domain/sources.ts) are invented examples. Replace them with yours. Anything the app doesn't recognize shows up on **Data Quality**, where you map it once and it stays mapped.
 
+**5. Add your stops**
+
+The **Routes** page starts empty. Add the places you already visit, link each one to its referral source, and set a starting point. See [How routes learn](#how-routes-learn).
+
 You'll probably also want to change:
 - **Territory zones and prospect types:** [`src/lib/domain/prospects.ts`](src/lib/domain/prospects.ts)
 - **The words that mean a referral is lost:** [`src/lib/domain/notes.ts`](src/lib/domain/notes.ts)
 - **What counts as active, at risk or churned:** the Settings page
+
+## How routes learn
+
+You bring the stops. The app works out how often to see them from what happens next:
+
+- **New stops start at every two weeks**, so each one gets a fair shot.
+- **A referral moves a stop up.** It goes to the front of the list when the app suggests a day.
+- **Four visits with nothing back slows it to monthly.** Ten visits without a single referral takes it off the route, with a nudge to call or email instead.
+- **Your real visit times replace the default** once you've timed two visits to a stop.
+
+These are plain rules in [`src/lib/domain/routes.ts`](src/lib/domain/routes.ts), not AI, so you can see why a stop is due and change the numbers. The schedule gets useful once you've logged a few weeks of visits.
+
+When you ask for a day, it picks due stops that sit close together and puts them in driving order. It works around appointments, sees offices first, and holds health facilities until 11:15, after morning meetings. Drive times are estimates from distance, not live traffic.
+
+The page is a simpler version of the setup I use, which is [written up here](docs/route-planner-blueprint.md).
 
 ## How I use it
 
@@ -87,8 +109,9 @@ You'll probably also want to change:
 3. Open **This Week** and call the follow-ups that are due.
 
 **Planning visits**
-1. Check **Rankings**. Partners who send referrals get seen often, and ones who never have get a different approach or fewer visits.
-2. Pull a few new sources from **Prospecting** to fill in the route.
+1. Start with who's due. Partners who send referrals get seen often, and ones who never have get a different approach or fewer visits.
+2. Put fixed appointments in first and build the day around them.
+3. Fill the gaps with a few new sources from **Prospecting** that are close by.
 
 **After each visit**
 - Log what happened and the next step the same day.
@@ -96,11 +119,10 @@ You'll probably also want to change:
 **When someone needs the numbers**
 - `npm run snapshot` makes one offline HTML file with every page in it. It contains client details, so treat it like a client file.
 
-I plan the driving separately. [How I decide who to visit and in what order](docs/route-planner-blueprint.md) is written up as a design doc.
-
 ## Best practices
 
 - **Rank partners by dollars per referral, not referral count.** It combines conversion, size of case and how long clients stay.
+- **Log the visits that go nowhere too.** That's how the schedule learns where to stop spending time.
 - **Watch how much depends on one source.** That's why the scorecard counts referrals from outside your top partner.
 - **Start each note with a date, newest first.** `10/6 - talked to daughter, reach out 10/14` becomes a follow-up on 10/14.
 - **Spell a source the same way every time.** `Agency - Person` works well.
@@ -110,9 +132,10 @@ I plan the driving separately. [How I decide who to visit and in what order](doc
 
 ## Keeping client data private
 
-- **It's local by default.** The app listens only on your own machine and never sends your data anywhere. Next.js, the framework underneath, collects anonymous usage stats. Turn that off with `npx next telemetry disable`.
+- **It's local by default.** The app listens only on your own machine and never sends client data anywhere. Two buttons on the Routes page do use the internet when you press them: **Find on map** sends that business address to the US Census geocoder, and **Open in Google Maps** sends the day's stops to Google. Next.js, the framework underneath, collects anonymous usage stats. Turn that off with `npx next telemetry disable`.
 - **Data stays out of the code folder.** It goes in `ReferralCRMData` in your user folder. Set `CRM_DATA_DIR` to move it, but not into OneDrive, Dropbox or iCloud.
 - **Before you push a fork, run `npm run pii-scan`.** It checks the project for client names, phone numbers and emails from your own database. It won't catch everything, so read your diff too.
+- **Keep client homes out of Routes.** It's for business addresses.
 - **Back up the data folder yourself**, and encrypt the backup.
 - **`npm run share` has no sign-in.** Anyone on your network can open the app while it runs.
 - **This isn't a compliance product.** If HIPAA or state privacy rules apply to you, meeting them is up to you.
@@ -154,6 +177,12 @@ Next.js, TypeScript and SQLite, with Tailwind and Recharts. Built with [Claude C
 | `scripts/` | The commands above |
 
 An import never overwrites what you've set by hand, such as matches, sources, statuses and notes.
+
+## Limits
+
+- It's built for a computer screen. It opens on a phone, but the layout is cramped.
+- It reads exported files. It doesn't connect to your scheduling system.
+- The address lookup covers US addresses only. You can paste coordinates for anywhere else.
 
 ## Contributing
 

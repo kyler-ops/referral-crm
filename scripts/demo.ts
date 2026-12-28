@@ -111,6 +111,15 @@ const PROSPECTS = [
   ["Orchard Trust Company", "Fiduciary / guardian / trust", "North zone", "Not contacted"], ["Tall Pines Living", "Senior living", "South zone", "Met"],
 ] as const;
 
+// name, kind, zone, partner in the tracker, visits so far, days since the last one, lat, lon (an arbitrary grid, not real places)
+const STOPS: [string, string, string, string | null, number, number, number, number][] = [
+  ["Bright Path Placement", "Office", "Northtown", "Bright Path Placement", 9, 16, 40.09, -89.02], ["Lakeside Rehab", "Health facility", "Northtown", "Lakeside Rehab", 7, 15, 40.11, -89.05],
+  ["Maple Grove Senior Living", "Health facility", "Easton", "Maple Grove Senior Living", 6, 9, 40.03, -88.9], ["General Hospital", "Health facility", "Easton", "General Hospital", 8, 20, 40.05, -88.88],
+  ["Fern & Fable Law", "Office", "Northtown", null, 2, 18, 40.1, -89.0], ["Stonebridge Rehab", "Health facility", "Northtown", null, 1, 21, 40.13, -89.03],
+  ["Tall Pines Living", "Health facility", "Southport", null, 5, 33, 39.93, -89.0], ["Old Mill Care Center", "Health facility", "Southport", null, 11, 25, 39.91, -88.97],
+  ["Windmill Senior Center", "Other", "Easton", null, 0, 0, 40.02, -88.93], ["Orchard Trust Company", "Office", "Northtown", null, 0, 0, 40.08, -89.04],
+];
+
 async function main() {
   // Only the generated folder is ever cleared.
   fs.rmSync(DIR, { recursive: true, force: true });
@@ -130,6 +139,13 @@ async function main() {
   for (const [i, [name, type, area, stage]] of PROSPECTS.entries()) {
     const pid = await createProspect(db, { name, type, area, stage, priority: (i % 3) + 1, weekOf: i < 5 ? planningWeek(iso(today)) : null, why: "Example: serves the same families you do.", approach: "Example: ask what a good referral looks like from their side." });
     if (stage !== "Not contacted") await logTouch(db, pid, iso(today - int(2, 20) * DAY), pick(["Visit", "Call", "Email"]), "Example touch");
+  }
+  const routes = await import("../src/lib/routes");
+  await routes.setStart(db, "40.0, -89.0");
+  for (const [name, kind, zone, partner, visits, last, lat, lon] of STOPS) {
+    const org = partner ? await db.get<{ id: number }>("SELECT id FROM referral_orgs WHERE name = ?", [partner]) : undefined;
+    const sid = await routes.saveStop(db, null, { name, kind, zone, orgId: org?.id ?? null, minutes: 15, location: `${lat}, ${lon}`, strategic: name === "General Hospital" });
+    for (let v = 0; v < visits; v++) await routes.logVisit(db, sid, { day: iso(today - (last + v * 15) * DAY), outcome: pick(["Met the contact", "Left materials", "Nobody available"]), minutes: int(8, 30) });
   }
   await db.close();
   console.log(`\nDemo data ready in ${DIR}`);

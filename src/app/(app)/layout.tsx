@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span>No data imported yet: start on the Import page.</span>
             )}
           </div>
-          <div className="text-xs text-muted">{authEnabled() ? "Private: sign-in required" : "Local only · nothing leaves this machine"}</div>
+          <div className="text-xs text-muted">{authEnabled() ? "Private: sign-in required" : "Local only · your data stays on this machine"}</div>
         </div>
         {children}
       </main>

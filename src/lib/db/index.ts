@@ -102,6 +102,20 @@ CREATE TABLE IF NOT EXISTS prospect_touches (
   day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS prospect_touches_prospect ON prospect_touches(prospect_id);
+CREATE TABLE IF NOT EXISTS route_stops (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, address TEXT, zone TEXT, contact TEXT,
+  kind TEXT NOT NULL DEFAULT 'Other', minutes INTEGER NOT NULL DEFAULT 15, org_id INTEGER REFERENCES referral_orgs(id),
+  strategic INTEGER NOT NULL DEFAULT 0, off_route INTEGER NOT NULL DEFAULT 0, lat REAL, lon REAL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS route_visits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, stop_id INTEGER NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+  day TEXT NOT NULL, outcome TEXT NOT NULL, minutes INTEGER, note TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS route_visits_stop ON route_visits(stop_id);
+CREATE TABLE IF NOT EXISTS route_plan (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, stop_id INTEGER NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+  fixed_min INTEGER, UNIQUE (day, stop_id)
+);
 CREATE TABLE IF NOT EXISTS review_asks (
   id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL UNIQUE REFERENCES clients(id), stage TEXT NOT NULL,
   asked_on TEXT, channel TEXT, note TEXT, updated_at TEXT NOT NULL

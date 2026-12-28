@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import * as edits from "@/lib/edits";
 import * as prospects from "@/lib/prospects";
 import * as reviews from "@/lib/reviews";
+import * as routes from "@/lib/routes";
 import { runImport, type ImportSummary } from "@/lib/import/commit";
 import { detectKind } from "@/lib/import/parse";
 import { buildModel } from "@/lib/model/build";
@@ -205,6 +206,36 @@ export async function removeTouch(touchId: number) {
 }
 export async function pullBatch(weekOf: string, n: number) {
   return run((db) => prospects.assignBatch(db, weekOf, n));
+}
+
+// ---------------------------------------------------------------- field routes
+
+export async function saveRouteStop(id: number | null, e: routes.StopInput) {
+  return run((db) => routes.saveStop(db, id, e));
+}
+export async function removeRouteStop(id: number) {
+  return run((db) => routes.deleteStop(db, id));
+}
+export async function lookUpRouteStop(id: number) {
+  return run((db) => routes.lookUpStop(db, id));
+}
+export async function addRouteVisit(stopId: number, e: { day: string; outcome: string; minutes?: number | null; note?: string | null }) {
+  return run((db) => routes.logVisit(db, stopId, e));
+}
+export async function removeRouteVisit(id: number) {
+  return run((db) => routes.deleteVisit(db, id));
+}
+export async function addRouteStops(day: string, stopIds: number[]) {
+  return run((db) => routes.addToPlan(db, day, stopIds));
+}
+export async function removeRoutePlanStop(day: string, stopId: number) {
+  return run((db) => routes.removeFromPlan(db, day, stopId));
+}
+export async function setRouteAppointment(day: string, stopId: number, time: string | null) {
+  return run((db) => routes.setAppointment(db, day, stopId, time));
+}
+export async function saveRouteStart(location: string) {
+  return run((db) => routes.setStart(db, location));
 }
 
 // ---------------------------------------------------------------- review outreach

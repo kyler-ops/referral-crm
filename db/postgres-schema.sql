@@ -74,6 +74,20 @@ CREATE TABLE IF NOT EXISTS prospect_touches (
   day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS prospect_touches_prospect ON prospect_touches(prospect_id);
+CREATE TABLE IF NOT EXISTS route_stops (
+  id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE, address TEXT, zone TEXT, contact TEXT,
+  kind TEXT NOT NULL DEFAULT 'Other', minutes INTEGER NOT NULL DEFAULT 15, org_id INTEGER REFERENCES referral_orgs(id),
+  strategic INTEGER NOT NULL DEFAULT 0, off_route INTEGER NOT NULL DEFAULT 0, lat DOUBLE PRECISION, lon DOUBLE PRECISION, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS route_visits (
+  id SERIAL PRIMARY KEY, stop_id INTEGER NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+  day TEXT NOT NULL, outcome TEXT NOT NULL, minutes INTEGER, note TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS route_visits_stop ON route_visits(stop_id);
+CREATE TABLE IF NOT EXISTS route_plan (
+  id SERIAL PRIMARY KEY, day TEXT NOT NULL, stop_id INTEGER NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+  fixed_min INTEGER, UNIQUE (day, stop_id)
+);
 CREATE TABLE IF NOT EXISTS review_asks (
   id SERIAL PRIMARY KEY, client_id INTEGER NOT NULL UNIQUE REFERENCES clients(id), stage TEXT NOT NULL,
   asked_on TEXT, channel TEXT, note TEXT, updated_at TEXT NOT NULL
@@ -97,7 +111,10 @@ ALTER TABLE app_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE prospects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE prospect_touches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE route_stops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE route_visits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE route_plan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE review_asks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_text ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON imports, referral_orgs, referral_contacts, clients, client_aliases, source_aliases, referrals, referral_matches, shifts, billing_snapshots, settings, app_users, app_sessions, app_invites, prospects, prospect_touches, review_asks, app_text FROM anon, authenticated;
+REVOKE ALL ON imports, referral_orgs, referral_contacts, clients, client_aliases, source_aliases, referrals, referral_matches, shifts, billing_snapshots, settings, app_users, app_sessions, app_invites, prospects, prospect_touches, route_stops, route_visits, route_plan, review_asks, app_text FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;

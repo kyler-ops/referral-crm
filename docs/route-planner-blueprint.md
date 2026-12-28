@@ -1,6 +1,6 @@
 # Field Routes + Cadence Tracker: Blueprint
 
-> This is a design document. The scripts it describes are not included in this repo.
+> This describes the fuller setup the app's **Routes** page is based on. The page covers the scoring, day planning and visit log. The scripts, HubSpot sync and phone page described here are not included in this repo.
 
 A reusable recipe for a weekly field-visit planner. It decides **who to visit and how often**, based on results rather than habit. It builds a **timed, drivable route for each day**, and publishes everything to **one phone-friendly page**. The page remembers which stops are done.
 
@@ -34,7 +34,7 @@ After each field day, the recap becomes new signals, so next week's tiers reflec
 | File | What it holds | Swap for your project |
 |---|---|---|
 | `config/route-accounts.json` | One entry per account. Fields: `stop` (display name), `aliases`, `hubspot` (CRM company ids), `orgs` (outcome-source names), and flags `off`, `strategic`, `reset`, `noVisit`, `note`. Plus a `signals` list (`stop`, `day`, `kind`, `note`). | Your accounts, CRM ids and flags |
-| `config/hubspot-activity.json` | Snapshot of touch counts per company: `{id, name, city, visits, last}`. Taken from HubSpot here: `num_contacted_notes` and `notes_last_contacted`. | Any activity log: CRM, spreadsheet, calendar |
+| `config/hubspot-activity.json` | Snapshot of touch counts per company: `{id, name, city, visits, last}`. From HubSpot, use the `num_contacted_notes` and `notes_last_contacted` properties. | Any activity log: CRM, spreadsheet, calendar |
 | `crm.db` (SQLite) | Outcomes (referrals) mapped to orgs through `source_aliases`. Read **aggregate only**. | Your outcome table: sales, signups, bookings |
 | `routes/cadence.py` | Scores each account into a tier, then writes `cadence.json` | Thresholds and tier names |
 | `routes/stops.py` | Day plans: date, start time, desk tasks, stops. Helpers `P()`, `NEW()`, `CLIENT()`, `routable()`. | Your days and stops |
