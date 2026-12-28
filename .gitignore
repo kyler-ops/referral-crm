@@ -1,0 +1,21 @@
+# Client PII: never commit
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+node_modules/
+.next/
+.env*
+next-env.d.ts
+*.tsbuildinfo
+.netlify
+
+# Real exports and generated output
+.demo-data/
+reports/
+raw/
+*.xlsx
+*.xls
+!.env.example
+.claude/
