@@ -27,7 +27,7 @@ export function Nav({ dqCount, userName }: { dqCount: number; userName: string |
     <nav className="sticky top-0 flex h-screen w-48 shrink-0 flex-col border-r border-line bg-surface px-3 py-4">
       <div className="mb-5 px-2">
         <div className="text-[15px] font-semibold tracking-tight">{AGENCY_NAME}</div>
-        <div className="text-xs text-muted">Referral &amp; Revenue CRM</div>
+        <div className="text-xs text-muted">Referral CRM &amp; route planner</div>
       </div>
       <ul className="space-y-0.5">
         {ITEMS.map((it) => {

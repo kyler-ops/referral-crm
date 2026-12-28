@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { DataTable, type Column } from "@/components/DataTable";
 import { Card, Pill } from "@/components/ui";
 import { addRouteStops, addRouteVisit, lookUpRouteStop, removeRoutePlanStop, removeRouteStop, removeRouteVisit, saveRouteStart, saveRouteStop, setRouteAppointment } from "@/app/actions";
-import type { RouteStop } from "@/lib/routes";
-import { STOP_KINDS, VISIT_OUTCOMES, clock, type Cadence, type DayPlan, type Point } from "@/lib/domain/routes";
+import type { RoutedStop } from "@/lib/routes";
+import { STOP_KINDS, VISIT_OUTCOMES, clock, type DayPlan, type Point } from "@/lib/domain/routes";
 import { date, longDate } from "@/lib/format";
 
-export type StopRow = RouteStop & Cadence & { referrals: number; lastReferral: string | null; allow: number; learnedMinutes: boolean };
+type StopRow = RoutedStop;
 type ProspectPick = { id: number; name: string; address: string | null; contact: string | null; zone: string | null; orgId: number | null };
 type Org = { id: number; name: string };
 

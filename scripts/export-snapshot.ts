@@ -11,7 +11,7 @@ async function main() {
   const m = await buildModel(db);
   const out = path.join(dataDir(), "reports", snapshotFileName(m));
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, snapshotHtml(m));
+  fs.writeFileSync(out, await snapshotHtml(db, m));
   console.log(`Wrote ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);
 }
 

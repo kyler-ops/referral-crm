@@ -2,10 +2,10 @@ import { getModel } from "@/lib/server";
 import { getDb } from "@/lib/db";
 import { Note, PageTitle } from "@/components/ui";
 import { addDays, mondayOf, todayIso } from "@/lib/domain/prospects";
-import { cadence, planDay, suggestStops, typicalMinutes, type DayStop } from "@/lib/domain/routes";
-import { getStart, listStops, planFor, plannedNearby } from "@/lib/routes";
+import { planDay, suggestStops, type DayStop } from "@/lib/domain/routes";
+import { getStart, listStops, planFor, plannedNearby, routedStops } from "@/lib/routes";
 import { listProspects } from "@/lib/prospects";
-import { RoutesBoard, type StopRow } from "./RoutesBoard";
+import { RoutesBoard } from "./RoutesBoard";
 
 export default async function RoutesPage({ searchParams }: { searchParams: Promise<{ day?: string; zone?: string }> }) {
   const m = await getModel();
@@ -17,12 +17,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
   const monday = mondayOf(day);
   const booked = new Set(await plannedNearby(db, day, monday, addDays(monday, 6)));
 
-  const rows: StopRow[] = stops.map((s) => {
-    const refs = s.orgId ? m.referrals.filter((r) => r.orgId === s.orgId && !r.missingFromLatest && r.referralDate).map((r) => r.referralDate!) : [];
-    const c = cadence({ visits: s.visits.map((v) => v.day), referrals: refs, strategic: s.strategic, off: s.off }, today);
-    const logged = s.visits.flatMap((v) => (v.minutes ? [v.minutes] : []));
-    return { ...s, ...c, referrals: refs.length, lastReferral: refs.sort().at(-1) ?? null, allow: typicalMinutes(logged, s.minutes), learnedMinutes: logged.length >= 2 };
-  });
+  const rows = routedStops(m, stops, today);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const dayStops: DayStop[] = planned.flatMap((p) => {
     const r = byId.get(p.stopId);

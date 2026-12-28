@@ -442,6 +442,72 @@
       };
     },
 
+    routes() {
+      const R = D.routes;
+      const stop = new Map(R.stops.map((s) => [s.id, s]));
+      const due = R.stops.filter((s) => s.nextDue && s.nextDue <= R.today).length;
+      const clock = (t) => ((Math.floor(t / 60) + 11) % 12) + 1 + ":" + String(Math.floor(t % 60)).padStart(2, "0") + (t >= 720 ? " PM" : " AM");
+      const visits = (n) => n + (n === 1 ? " visit" : " visits");
+      const refs = (n) => n + (n === 1 ? " referral" : " referrals");
+      return {
+        html:
+          '<h1>Routes</h1><p class="lead">Who to visit next, and in what order. The CRM and the planner work together: referrals in the CRM move a stop up, and visits that lead nowhere move it down.</p>' +
+          (R.stops.length
+            ? '<section class="card"><header><div><h2>Suggested day for ' + longDate(R.today) + '</h2><p>Picks stops that are due and close together, then puts them in driving order.</p></div><select id="rtzone" class="inp" aria-label="Area">' +
+              R.days.map((d, i) => '<option value="' + i + '">' + esc(d.zone || "All areas") + "</option>").join("") +
+              '</select></header><div class="body" id="rtday"></div></section><section class="card"><header><div><h2>Your stops</h2><p>' + R.stops.length + " stops, " + due + ' due. Click one to see why it has that schedule.</p></div></header><div id="rttbl"></div></section>' +
+              '<p class="note">Read-only copy. In the app you add stops, log visits, set appointments and change the day. Drive times are estimates from distance, not live traffic.</p>'
+            : '<section class="card"><div class="body muted">No stops yet. Add them on the Routes page in the app.</div></section>'),
+        mount() {
+          if (!R.stops.length) return;
+          const pick = document.getElementById("rtzone");
+          const row = (time, what, drive) => '<tr><td class="num" style="white-space:nowrap">' + time + "</td><td>" + what + '</td><td class="r num ink2">' + drive + "</td></tr>";
+          const draw = () => {
+            const p = R.days[Number(pick.value)].plan;
+            let lunch = p.lunch;
+            const out = [];
+            p.legs.forEach((l) => {
+              const s = stop.get(l.id);
+              if (lunch !== null && lunch <= l.arrive) out.push(row(clock(lunch), '<span class="muted">Lunch</span>', "")), (lunch = null);
+              out.push(row(clock(l.arrive), "<b>" + esc(s.name) + '</b> <span class="pill">' + esc(s.tier) + '</span><div class="muted">' + refs(s.referrals) + ", " + visits(s.visits.length) + ". " + esc(s.why) + "</div>", l.drive + " min"));
+            });
+            document.getElementById("rtday").innerHTML = p.legs.length
+              ? '<table class="mini"><tr><th>Arrive</th><th>Stop</th><th class="r">Drive</th></tr>' + out.join("") + row(clock(p.home), '<span class="muted">Back at the start</span>', "") + '</table><p class="note">About ' + p.miles + " miles.</p>"
+              : '<p class="muted">Nothing is due in this area.</p>';
+          };
+          pick.addEventListener("change", draw);
+          draw();
+          const open = new Set();
+          const t = table(document.getElementById("rttbl"), {
+            rows: R.stops,
+            csv: "route-stops",
+            sort: { i: 4, dir: "desc" },
+            onRow: (r) => {
+              open.has(r.id) ? open.delete(r.id) : open.add(r.id);
+              t.redraw();
+            },
+            after: (r) =>
+              open.has(r.id)
+                ? '<tr class="sub"><td colspan="8" style="white-space:normal;padding:10px 16px"><b>' + esc(r.tier) + ":</b> " + esc(r.why) + '<div class="ink2">' +
+                  (r.source ? "Linked to " + esc(r.source) + " in the CRM. " + (r.lastReferral ? "Last referral " + date(r.lastReferral) + ". " : "") : "Not linked to a referral source yet. ") +
+                  "Allow " + r.allow + " min" + (r.learned ? ", learned from logged visits." : ", the default until two visits are timed.") + "</div>" +
+                  (r.visits.length ? '<table class="mini">' + r.visits.map((v) => '<tr><td class="num">' + date(v.day) + "</td><td>" + esc(v.outcome) + (v.note ? ": " + esc(v.note) : "") + '</td><td class="r num">' + (v.minutes ? v.minutes + " min" : "") + "</td></tr>").join("") + "</table>" : "") + "</td></tr>"
+                : "",
+            cols: [
+              { label: "Stop", value: (r) => r.name, html: (r) => "<b>" + esc(r.name) + "</b>" },
+              { label: "Area", value: (r) => r.zone, facet: true },
+              { label: "Tier", value: (r) => r.tier, html: (r) => '<span class="pill" title="' + esc(r.why) + '">' + esc(r.tier) + "</span>", facet: true },
+              { label: "Visits", value: (r) => r.visits.length, num: true },
+              { label: "Referrals", value: (r) => r.referrals, num: true },
+              { label: "See every", value: (r) => r.every, html: (r) => (r.every ? r.every + " days" : "not routed"), num: true },
+              { label: "Last visit", value: (r) => r.lastVisit, html: (r) => (r.lastVisit ? date(r.lastVisit) : "never"), num: true },
+              { label: "Next due", value: (r) => r.nextDue, html: (r) => (!r.nextDue ? '<span class="muted">not routed</span>' : r.nextDue <= R.today ? '<span class="crit">due</span>' : date(r.nextDue)), num: true },
+            ],
+          });
+        },
+      };
+    },
+
     questions() {
       const q = D.dq;
       return {
@@ -510,13 +576,13 @@
   }
 
   // ---------------------------------------------------------------- shell
-  const TABS = [["overview", "Overview"], ["sources", "Referral Sources"], ["clients", "Clients"], ["retention", "Retention"], ["pipeline", "Pipeline"], ["questions", "Open questions"]];
+  const TABS = [["overview", "Overview"], ["sources", "Referral Sources"], ["routes", "Routes"], ["clients", "Clients"], ["retention", "Retention"], ["pipeline", "Pipeline"], ["questions", "Open questions"]];
   let current = (location.hash || "#overview").slice(1);
   function render() {
     if (!views[current]) current = "overview";
     const v = views[current]();
     app.innerHTML =
-      '<div class="wrap"><nav class="side"><div class="brand">' + esc(window.__AGENCY__ || "Referral CRM") + '</div><div class="sub">Referral &amp; Revenue CRM</div>' +
+      '<div class="wrap"><nav class="side"><div class="brand">' + esc(window.__AGENCY__ || "Referral CRM") + '</div><div class="sub">Referral CRM &amp; route planner</div>' +
       TABS.map((t) => '<button data-tab="' + t[0] + '" class="' + (t[0] === current ? "on" : "") + '">' + t[1] + "</button>").join("") +
       '<div class="foot">Snapshot · read-only<br>Data as of ' + longDate(D.meta.asOf) + "<br>Generated " + longDate(D.meta.generated) + '<br><br>Opens offline; makes no network connections.</div></nav><main><div class="topbar"><div><b>Data as of ' + longDate(D.meta.asOf) + "</b> · " + D.meta.year + " calendar YTD · scheduled shifts through " + longDate(D.meta.lastScheduled) + ' are projection</div><div class="conf">Confidential: contains client information</div></div>' +
       v.html +
@@ -528,7 +594,11 @@
     const t = e.target.closest("[data-tab]");
     if (t) {
       current = t.dataset.tab;
-      history.pushState(null, "", "#" + current);
+      try {
+        history.pushState(null, "", "#" + current);
+      } catch {
+        // Previews (chat, Teams, email) can block address changes; the tab still opens.
+      }
       return render();
     }
     const a = e.target.closest("[data-client]");

@@ -2,7 +2,7 @@
   "name": "referral-crm",
   "version": "1.0.0",
   "private": true,
-  "description": "Local-first referral source and revenue CRM for home care and other referral-driven agencies",
+  "description": "Local-first referral CRM and route planner for home care and other referral-driven agencies",
   "scripts": {
     "dev": "next dev -p 3000 -H 127.0.0.1",
     "build": "next build",

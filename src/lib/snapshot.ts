@@ -5,9 +5,13 @@ import { AGENCY_NAME } from "./brand";
 
 import fs from "node:fs";
 import path from "node:path";
+import type { DB } from "./db";
 import { dayToIso, isoToDay } from "./domain/dates";
 import { segmentNotes } from "./domain/notes";
+import { todayIso } from "./domain/prospects";
+import { TIERS, planDay, suggestStops } from "./domain/routes";
 import type { Model } from "./model/build";
+import { getStart, listStops, routedStops } from "./routes";
 import { churnByOrg, cohorts, concentration, dataQuality, effectiveChurnReason, heatmap, lostByOrg, monthlyRevenue, overview, sourceStats, tenure } from "./model/stats";
 
 const time = (iso: string | null) => {
@@ -120,10 +124,30 @@ export function snapshotData(m: Model) {
   };
 }
 
+/** Stops with their schedule, and a suggested day per area. The starting point is used for timing but never written to the file. */
+export async function snapshotRoutes(db: DB, m: Model) {
+  const today = todayIso();
+  const start = await getStart(db);
+  const stops = routedStops(m, await listStops(db), today);
+  const orgName = new Map(m.orgs.map((o) => [o.id, o.name]));
+  const zones = [...new Set(stops.flatMap((s) => (s.zone ? [s.zone] : [])))].sort();
+  return {
+    today,
+    days: [null, ...zones].map((zone) => ({
+      zone,
+      plan: planDay(suggestStops(stops, today, 6, zone).map((s) => ({ id: s.id, kind: s.kind, minutes: s.allow, point: s.point })), start),
+    })),
+    stops: stops.map((s) => ({
+      id: s.id, name: s.name, zone: s.zone, kind: s.kind, source: s.orgId ? (orgName.get(s.orgId) ?? null) : null, tier: s.tier, every: TIERS[s.tier].every, why: s.why, referrals: s.referrals,
+      lastReferral: s.lastReferral, lastVisit: s.lastVisit, nextDue: s.nextDue, allow: s.allow, learned: s.learnedMinutes, visits: s.visits.map((v) => ({ day: v.day, outcome: v.outcome, minutes: v.minutes, note: v.note })),
+    })),
+  };
+}
+
 const ASSET_DIR = () => path.join(/* turbopackIgnore: true */ process.cwd(), ["src", "snapshot"].join(path.sep));
 
-export function snapshotHtml(m: Model): string {
-  const data = snapshotData(m);
+export async function snapshotHtml(db: DB, m: Model): Promise<string> {
+  const data = { ...snapshotData(m), routes: await snapshotRoutes(db, m) };
   const css = fs.readFileSync(path.join(ASSET_DIR(), "app.css"), "utf8");
   const js = fs.readFileSync(path.join(ASSET_DIR(), "app.js"), "utf8");
   const LS = new RegExp(String.fromCharCode(0x2028), "g");

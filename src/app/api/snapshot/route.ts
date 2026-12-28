@@ -8,9 +8,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   await requireUser();
-  const m = await buildModel(await getDb());
+  const db = await getDb();
+  const m = await buildModel(db);
   const inline = new URL(req.url).searchParams.has("view");
-  return new Response(snapshotHtml(m), {
+  return new Response(await snapshotHtml(db, m), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${snapshotFileName(m)}"`,

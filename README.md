@@ -1,6 +1,6 @@
-# Referral CRM for home care
+# Referral CRM and route planner for home care
 
-A CRM that runs on your own computer and answers four questions my billing system and marketing CRM couldn't:
+A CRM and a route planner in one app. The CRM tracks which partners send referrals and what happens to them, and the planner uses that to decide who you visit next. It runs on your own computer and answers four questions my billing system and marketing CRM couldn't:
 
 1. **Which referral partners bring in work that lasts?** By person, organization and channel.
 2. **Which clients stayed and which dropped off?** And who looks at risk right now.
@@ -9,9 +9,18 @@ A CRM that runs on your own computer and answers four questions my billing syste
 
 I use this in my job, on the business development side of home care recruiting. It's free to use and change.
 
+**[Click through the demo](https://kyler-ops.github.io/referral-crm/)** (read-only, made-up data, nothing to install)
+
 ![Overview page with made-up data](docs/images/overview.jpg)
 
 *Every name and number in these screenshots is made up.*
+
+## How the two work together
+
+1. You import referrals into the CRM, and each one is tied to the partner who sent it.
+2. You link your route stops to those partners and log your visits.
+3. The planner compares the two. Partners who send referrals come up more often, and visits that lead nowhere come up less.
+4. When you plan a day, it picks the stops that are due and puts them in driving order.
 
 ## Try it
 
@@ -117,7 +126,7 @@ The page is a simpler version of the setup I use, which is [written up here](doc
 - Log what happened and the next step the same day.
 
 **When someone needs the numbers**
-- `npm run snapshot` makes one offline, read-only HTML file with the overview, sources, clients, retention and pipeline. It contains client details, so treat it like a client file.
+- `npm run snapshot` makes one offline, read-only HTML file with the overview, sources, routes, clients, retention and pipeline. It contains client details, so treat it like a client file.
 
 ## Best practices
 

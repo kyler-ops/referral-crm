@@ -1,6 +1,7 @@
 // Route stops, visits and day plans. Manual data only: imports never touch these tables.
 import { nowIso, type DB } from "./db";
-import { STOP_KINDS, VISIT_OUTCOMES, parseClock, type Point } from "./domain/routes";
+import { STOP_KINDS, VISIT_OUTCOMES, cadence, parseClock, typicalMinutes, type Cadence, type Point } from "./domain/routes";
+import type { Model } from "./model/build";
 import { getText, setText } from "./reviews";
 
 export interface Visit {
@@ -72,6 +73,17 @@ export async function listStops(db: DB): Promise<RouteStop[]> {
     point: r.lat === null || r.lon === null ? null : { lat: Number(r.lat), lon: Number(r.lon) },
     visits: byStop.get(Number(r.id)) ?? [],
   }));
+}
+
+export type RoutedStop = RouteStop & Cadence & { referrals: number; lastReferral: string | null; allow: number; learnedMinutes: boolean };
+/** Where the CRM and the planner meet: each stop's schedule comes from its linked source's referrals plus the visits logged. */
+export function routedStops(m: Model, stops: RouteStop[], today: string): RoutedStop[] {
+  return stops.map((s) => {
+    const refs = s.orgId ? m.referrals.filter((r) => r.orgId === s.orgId && !r.missingFromLatest && r.referralDate).map((r) => r.referralDate!) : [];
+    const c = cadence({ visits: s.visits.map((v) => v.day), referrals: refs, strategic: s.strategic, off: s.off }, today);
+    const logged = s.visits.flatMap((v) => (v.minutes ? [v.minutes] : []));
+    return { ...s, ...c, referrals: refs.length, lastReferral: refs.sort().at(-1) ?? null, allow: typicalMinutes(logged, s.minutes), learnedMinutes: logged.length >= 2 };
+  });
 }
 
 export async function saveStop(db: DB, id: number | null, e: StopInput): Promise<number> {
