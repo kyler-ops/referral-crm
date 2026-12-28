@@ -117,7 +117,7 @@ The page is a simpler version of the setup I use, which is [written up here](doc
 - Log what happened and the next step the same day.
 
 **When someone needs the numbers**
-- `npm run snapshot` makes one offline HTML file with every page in it. It contains client details, so treat it like a client file.
+- `npm run snapshot` makes one offline, read-only HTML file with the overview, sources, clients, retention and pipeline. It contains client details, so treat it like a client file.
 
 ## Best practices
 
