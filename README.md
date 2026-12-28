@@ -7,7 +7,7 @@ A CRM that runs on your own computer and answers four questions my billing syste
 3. **Which open referrals need a call this week?** Follow-up dates are read out of the notes you already write.
 4. **Who should I visit, and in what order?** The schedule follows results, not habit.
 
-I co-own a home care business and do the business development. I built this to decide where to spend my week. It's free to use and change.
+I use this in my job, on the business development side of home care recruiting. It's free to use and change.
 
 ![Overview page with made-up data](docs/images/overview.jpg)
 
